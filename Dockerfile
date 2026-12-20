@@ -2,7 +2,7 @@
 # Same shape as the app's ops/Dockerfile (nextup-de/nextup). Runs on the shared Hetzner box
 # behind nginx (deploy/README.md); published to ghcr.io/nextup-de/nextup-landing.
 
-FROM node:26-bookworm-slim AS deps
+FROM node:26-bookworm-slim@sha256:91800df00693b328158b9ed5ed77eb28d63afdba500fed37789eed57dc17e214 AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
@@ -15,7 +15,7 @@ ENV NEXT_TELEMETRY_DISABLED=1
 RUN npm run build
 
 # ── runtime ──────────────────────────────────────────────────────────────────
-FROM node:26-bookworm-slim AS run
+FROM node:26-bookworm-slim@sha256:91800df00693b328158b9ed5ed77eb28d63afdba500fed37789eed57dc17e214 AS run
 WORKDIR /app
 # Only `node server.js` runs. npm, npx and corepack bring their own dependency tree (and CVEs)
 # and nothing needs them at runtime.
