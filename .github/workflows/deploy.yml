@@ -1,8 +1,8 @@
 # Publish the site image and put it live on the shared Hetzner box (deploy/README.md).
 #
-# Every push to main: build the Dockerfile, scan it with Trivy (a fixable HIGH/CRITICAL fails the
-# run before anything is pushed), push ghcr.io/selluxhenner/nextup-landing :main + :sha-<short>,
-# then ssh to the box, where a forced command (deploy/deploy.sh) switches the container to that tag.
+# Every push to main: first CI (ci.yml) for that commit - red, and nothing below runs. Then build the
+# Dockerfile, scan it with Trivy (a fixable HIGH/CRITICAL fails the run before anything is pushed),
+# push ghcr.io/selluxhenner/nextup-landing :main + :sha-<short>, then ssh to the box, where a forced command (deploy/deploy.sh) switches the container to that tag.
 # A PR only builds and scans. A manual run with a tag rolls back to it.
 #
 # Environment `hetzner`:
@@ -36,9 +36,15 @@ permissions:
   contents: read
 
 jobs:
+  # A PR has its own CI run; a manual run puts an image live that passed here before.
+  ci:
+    if: github.event_name == 'push'
+    uses: ./.github/workflows/ci.yml
+
   image:
     name: build, scan, push
-    if: github.event_name != 'workflow_dispatch'
+    needs: ci
+    if: ${{ !cancelled() && (github.event_name == 'pull_request' || (github.event_name == 'push' && needs.ci.result == 'success')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     # Only this job pushes to ghcr.io; the deploy job gets no package rights.

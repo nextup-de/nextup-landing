@@ -1,4 +1,6 @@
-# CI for the public NextUp site. Both jobs must pass before a PR can merge.
+# CI for the public NextUp site. Both jobs must pass before a PR can merge, and on main before
+# anything is built or deployed: there deploy.yml calls this file (so no push trigger here, or main
+# would run it twice).
 #   guard — no secrets / forbidden files (this repo is public)
 #   site  — npm ci, npm audit (prod, high+), lint, typecheck, unit tests, production build
 #
@@ -9,8 +11,7 @@ name: CI
 on:
   pull_request:
     branches: [main]
-  push:
-    branches: [main]
+  workflow_call:
 
 concurrency:
   group: ci-${{ github.ref }}
