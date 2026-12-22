@@ -1,8 +1,8 @@
 # Publish the site image and put it live on the shared Hetzner box (deploy/README.md).
 #
-# Every push to main: build the Dockerfile, scan it with Trivy (a fixable HIGH/CRITICAL fails the
-# run before anything is pushed), push ghcr.io/selluxhenner/nextup-landing :main + :sha-<short>,
-# then ssh to the box, where a forced command (deploy/deploy.sh) switches the container to that tag.
+# Every push to main: first CI (ci.yml) for that commit - red, and nothing below runs. Then build the
+# Dockerfile, scan it with Trivy (a fixable HIGH/CRITICAL fails the run before anything is pushed),
+# push ghcr.io/selluxhenner/nextup-landing :main + :sha-<short>, then ssh to the box, where a forced command (deploy/deploy.sh) switches the container to that tag.
 # A PR only builds and scans. A manual run with a tag rolls back to it.
 #
 # Environment `hetzner`:
@@ -34,22 +34,33 @@ concurrency:
 
 permissions:
   contents: read
-  packages: write
 
 jobs:
+  # A PR has its own CI run; a manual run puts an image live that passed here before.
+  ci:
+    if: github.event_name == 'push'
+    uses: ./.github/workflows/ci.yml
+
   image:
     name: build, scan, push
-    if: github.event_name != 'workflow_dispatch'
+    needs: ci
+    if: ${{ !cancelled() && (github.event_name == 'pull_request' || (github.event_name == 'push' && needs.ci.result == 'success')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # Only this job pushes to ghcr.io; the deploy job gets no package rights.
+    permissions:
+      contents: read
+      packages: write
     outputs:
       tag: ${{ steps.tags.outputs.short }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - uses: docker/setup-buildx-action@v4
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
-      - uses: docker/login-action@v4
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         if: github.event_name == 'push'
         with:
           registry: ghcr.io
@@ -64,7 +75,7 @@ jobs:
           echo "short=sha-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
 
       - name: Build for scanning
-        uses: docker/build-push-action@v7
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           load: true
@@ -85,7 +96,7 @@ jobs:
 
       - name: Push
         if: github.event_name == 'push'
-        uses: docker/build-push-action@v7
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           push: true
