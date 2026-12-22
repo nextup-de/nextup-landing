@@ -44,6 +44,17 @@ export function onFrame(job: Job): () => void {
   };
 }
 
+/** onFrame, but only while `el` is on the screen or within a fifth of it: off screen the job costs nothing. */
+export function onFrameNear(el: Element, job: Job): () => void {
+  let stop: (() => void) | null = null;
+  const near = new IntersectionObserver(([e]) => {
+    if (e.isIntersecting) stop ??= onFrame(job);
+    else { stop?.(); stop = null; }
+  }, { rootMargin: "20% 0px" });
+  near.observe(el);
+  return () => { near.disconnect(); stop?.(); };
+}
+
 /** Asks for one more frame, e.g. after the layout changed without a scroll. */
 export const nudge = () => { if (typeof window !== "undefined") request(); };
 
