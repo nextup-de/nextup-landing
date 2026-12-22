@@ -4,11 +4,11 @@
 //               it two lines that never meet - your NextUp to its own terminus, another company to its own. A
 //               gold light rides each line to its own end and never crosses to the other.
 //   DataStops   the spec sheet as a stop list: a 4px brand line down the left, one station ring per row, each ring
-//               lighting as the line passes it on the screen (motion.ts onFrame).
+//               lighting as the line passes it on the screen (motion.ts onFrameNear).
 // Reduced motion or no script: everything lit and still (the CSS default); the lights stand at their termini.
 // The board is decorative (aria-hidden); the words are the h2 and the list.
 import { useEffect, useRef } from "react";
-import { clamp01, onFrame, useReducedMotion } from "@/components/berlin/motion";
+import { clamp01, onFrameNear, useReducedMotion } from "@/components/berlin/motion";
 import styles from "./DataPlace.module.css";
 
 /** The night board: one place, two lines that never connect. */
@@ -67,7 +67,6 @@ export function DataStops({ rows }: { rows: ReadonlyArray<readonly [string, stri
     const items = Array.from(el.querySelectorAll<HTMLDivElement>(":scope > div"));
     el.dataset.armed = "";
     let lit = -1;
-    let stop: (() => void) | null = null;
     const job = () => {
       const vh = window.innerHeight;
       // A stop lights once its ring passes 80% of the screen; the line fills down to the last lit stop.
@@ -83,13 +82,9 @@ export function DataStops({ rows }: { rows: ReadonlyArray<readonly [string, stri
         }
       };
     };
-    const near = new IntersectionObserver(([e]) => {
-      if (e.isIntersecting && !stop) stop = onFrame(job);
-      else if (!e.isIntersecting && stop) { stop(); stop = null; }
-    }, { rootMargin: "20% 0px" });
-    near.observe(el);
+    const stop = onFrameNear(el, job);
     return () => {
-      near.disconnect(); stop?.();
+      stop();
       delete el.dataset.armed;
       el.style.removeProperty("--fill");
       items.forEach((d) => { delete d.dataset.lit; });
