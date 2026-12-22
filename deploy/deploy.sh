@@ -18,6 +18,15 @@ action="${args[0]:-}" tag="${args[1]:-}"
 
 compose() { LANDING_TAG="$(cat "$here/tag" 2>/dev/null || echo main)" docker compose -f "$here/compose.yml" "$@"; }
 
+# Up means answering: give it 30 s.
+healthy() {
+  for _ in $(seq 30); do
+    curl -fsS -o /dev/null "http://127.0.0.1:$port/" && return 0
+    sleep 1
+  done
+  return 1
+}
+
 case "$action" in
   status)
     echo "tag $(cat "$here/tag" 2>/dev/null || echo main)"
@@ -29,18 +38,19 @@ case "$action" in
     # Pull before recording the tag: a failed pull (e.g. package still private) changes nothing.
     LANDING_TAG="$tag" docker compose -f "$here/compose.yml" pull --quiet
     echo "$tag" > "$here/tag"
-    compose up -d --remove-orphans
-    # Up means answering: give it 30 s, otherwise go back to the previous tag.
-    for _ in $(seq 30); do
-      if curl -fsS -o /dev/null "http://127.0.0.1:$port/"; then
-        echo "$(date -u +%FT%TZ) deploy $tag ok" >> "$log"; echo "ok $tag"; exit 0
-      fi
-      sleep 1
-    done
-    echo "!! $tag did not answer on :$port - rolling back to $previous" >&2
+    # `up` belongs in the condition: on its own line its failure would end the script (set -e) before
+    # the rollback, with the bad tag still recorded.
+    if compose up -d --remove-orphans && healthy; then
+      echo "$(date -u +%FT%TZ) deploy $tag ok" >> "$log"; echo "ok $tag"; exit 0
+    fi
+    echo "!! $tag did not start or did not answer on :$port - rolling back to $previous" >&2
     echo "$previous" > "$here/tag"
-    compose up -d --remove-orphans
-    echo "$(date -u +%FT%TZ) deploy $tag FAILED, back on $previous" >> "$log"
+    if compose up -d --remove-orphans && healthy; then
+      echo "$(date -u +%FT%TZ) deploy $tag FAILED, back on $previous" >> "$log"
+    else
+      echo "!! $previous does not answer either - the site is down, look at the box" >&2
+      echo "$(date -u +%FT%TZ) deploy $tag FAILED, and $previous does not answer: site DOWN" >> "$log"
+    fi
     exit 1 ;;
   *) echo "usage: deploy <main|sha-xxxxxxx> | status" >&2; exit 2 ;;
 esac

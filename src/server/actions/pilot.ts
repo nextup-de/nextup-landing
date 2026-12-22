@@ -62,7 +62,8 @@ export async function requestPilot(_prev: PilotState, form: FormData): Promise<P
       signal: AbortSignal.timeout(8_000),
     });
     if (!res.ok) throw new Error(`intake answered ${res.status}`);
-    console.info(`[pilot] forwarded a request from ${values.email} (${values.company})`);
+    // No name, address or company in the log: the privacy page promises logs of IP, time and page only.
+    console.info("[pilot] forwarded a request");
     return { status: "sent", email: values.email };
   } catch (err) {
     console.error("[pilot] could not forward a request", err);
