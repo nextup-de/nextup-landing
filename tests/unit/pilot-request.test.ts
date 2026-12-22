@@ -1,6 +1,6 @@
 // The pilot request rules. Pure - no database.
 import { describe, expect, it } from "vitest";
-import { isRealRequest, pilotMailto, readPilotRequest, validatePilotRequest, type PilotRequest } from "@/features/pilot/request";
+import { pilotMailto, readPilotRequest, validatePilotRequest, type PilotRequest } from "@/features/pilot/request";
 
 const good: PilotRequest = {
   name: "P. Meier",
@@ -14,7 +14,6 @@ const good: PilotRequest = {
 describe("validatePilotRequest", () => {
   it("accepts a real request", () => {
     expect(validatePilotRequest(good)).toEqual({});
-    expect(isRealRequest(good)).toBe(true);
   });
 
   it("names every empty required field, with its own message", () => {

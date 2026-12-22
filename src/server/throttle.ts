@@ -22,21 +22,15 @@ export async function clientKey(): Promise<string> {
 }
 
 /** Null when the attempt may go ahead, otherwise the sentence to show. */
-export function throttlePilotRequest(key: string): string | null {
+function brake(name: string, rule: Rule, key: string): string | null {
   const now = Date.now();
   if (store.size > 10_000) sweep(store, now);
-  const v = hit(store, key, PILOT_REQUEST, now);
+  const v = hit(store, key, rule, now);
   if (v.ok) return null;
-  console.warn(`[throttle] pilotRequest blocked for ${key}`);
+  console.warn(`[throttle] ${name} blocked for ${key}`);
   return `Too many attempts. Wait ${waitText(v.retryAfterSeconds)} and try again.`;
 }
 
-/** Null when the lookup may go ahead, otherwise the sentence to show. */
-export function throttleFindCompany(key: string): string | null {
-  const now = Date.now();
-  if (store.size > 10_000) sweep(store, now);
-  const v = hit(store, `find:${key}`, FIND_COMPANY, now);
-  if (v.ok) return null;
-  console.warn(`[throttle] findCompany blocked for ${key}`);
-  return `Too many attempts. Wait ${waitText(v.retryAfterSeconds)} and try again.`;
-}
+export const throttlePilotRequest = (key: string): string | null => brake("pilotRequest", PILOT_REQUEST, key);
+
+export const throttleFindCompany = (key: string): string | null => brake("findCompany", FIND_COMPANY, `find:${key}`);

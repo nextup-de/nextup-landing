@@ -69,10 +69,11 @@ Without the two variables here the form opens the visitor's mail program instead
 
 ## Deploys
 
-A merge to `main` runs `.github/workflows/deploy.yml`. It builds, scans with Trivy, pushes
+A merge to `main` runs `.github/workflows/deploy.yml`. It runs CI on that commit first (red: nothing
+is built or deployed), then builds, scans with Trivy, pushes
 `ghcr.io/nextup-de/nextup-landing:main` + `:sha-<short>`, then runs `ssh … deploy sha-<short>`.
 The key only reaches `deploy.sh` (forced command in `~/.ssh/authorized_keys`, comment
-`nextup-landing-deploy`). If the new container doesn't answer within 30 s, `deploy.sh` goes back
+`nextup-landing-deploy`). If the new container doesn't start or answer within 30 s, `deploy.sh` goes back
 to the previous tag.
 
 - Roll back: Actions → deploy → Run workflow → tag `sha-xxxxxxx`.

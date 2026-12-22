@@ -48,7 +48,7 @@ src/server/            the form's server action + its rate limit
 src/styles/            design tokens - keep in step with the app's src/styles/tokens.css
 ```
 
-These files were split out of the app on 27 Sep 2026 (docs/PLATFORM_PLAN.md in the app repo).
+These files were split out of the app on 27 Sep 2026 (docs/plans/2026-09-27_platform.md in the app repo).
 The design tokens and `ui/` components are copies. If the app's look changes, copy the change
 over too.
 

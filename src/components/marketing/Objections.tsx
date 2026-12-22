@@ -7,12 +7,12 @@
 // meet at an interchange. Under each station hangs a platform sign: the role, the question in big type and a small
 // line icon drawn from the Berlin marks (the Reichstag's dome for the works council, a slab block's grid for IT, a
 // pin for the data, the coach's spark for the sceptic); the plain answer stands under the sign.
-// Motion: as the line passes through the screen (motion.ts onFrame) it fills from the first station to the last,
+// Motion: as the line passes through the screen (motion.ts onFrameNear) it fills from the first station to the last,
 // and each station lights as the fill reaches it: its ring fills, its sign rises in and its icon draws itself.
 // Only transform, opacity and stroke-dashoffset move. Reduced motion or no script: every station lit, complete.
 import Link from "next/link";
 import { useEffect, useRef } from "react";
-import { clamp01, onFrame } from "@/components/berlin/motion";
+import { clamp01, onFrameNear } from "@/components/berlin/motion";
 import { REICHSTAG, plattenbau, type Mark } from "@/components/berlin/landmarks";
 import { useReducedMotion } from "@/components/berlin/motion";
 import { HOSTING_PLACE } from "@/config/site";
@@ -74,7 +74,6 @@ export function Objections() {
     el.style.setProperty("--n", String(stops.length));
     el.dataset.armed = "";
     let lit = -1;
-    let stop: (() => void) | null = null;
     const job = () => {
       const r = el.getBoundingClientRect();
       const vh = window.innerHeight;
@@ -90,13 +89,9 @@ export function Objections() {
         }
       };
     };
-    const near = new IntersectionObserver(([e]) => {
-      if (e.isIntersecting && !stop) stop = onFrame(job);
-      else if (!e.isIntersecting && stop) { stop(); stop = null; }
-    }, { rootMargin: "20% 0px" });
-    near.observe(el);
+    const stop = onFrameNear(el, job);
     return () => {
-      near.disconnect(); stop?.();
+      stop();
       delete el.dataset.armed;
       el.style.removeProperty("--fill");
       el.style.removeProperty("--n");

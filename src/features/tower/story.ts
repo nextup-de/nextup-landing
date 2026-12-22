@@ -114,8 +114,8 @@ export function buildExamples(routes: readonly Route[] = ROUTES): Example[] {
 export const EXAMPLES = buildExamples();
 
 /* ---------------------------------------------------------------------------------------------------------------
-   Today: the request wanders. The same five hops as the page's wait ledger (WaitScene): where it lies, for how
-   many days, and why it moves on. Illustrative. */
+   Today: the request wanders. Five hops: where it lies, for how many days, and why it moves on.
+   Illustrative. */
 export type Hop = { to: Desk; where: string; reason: string; days: number; work?: boolean };
 export const HOPS: readonly Hop[] = [
   { to: deskOf(FLOOR.shift, -9.5), where: "Shift lead", reason: "not responsible", days: 2 },

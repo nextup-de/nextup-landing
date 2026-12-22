@@ -45,8 +45,8 @@ export function waitText(seconds: number): string {
 }
 
 /**
- * The client address from proxy headers. On Vercel and behind Caddy the edge overwrites
- * x-forwarded-for with the real client first, so the first entry is the one to trust. Anything
+ * The client address from proxy headers. nginx in front of this site overwrites
+ * x-forwarded-for with the real client (deploy/), so the first entry is the one to trust. Anything
  * else (a direct `next start` with no proxy) falls back to one shared bucket - stricter, not looser.
  */
 export function clientAddress(forwardedFor: string | null, realIp: string | null): string {
